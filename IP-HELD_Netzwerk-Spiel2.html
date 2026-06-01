@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP-HELD 2.0 – Netzwerk-Spiel</title>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --panel: #111827;
+  --panel2: #1a2235;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --red: #ef4444;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --expert: #00d4ff;
+  --pro: #f59e0b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+/* SCREENS */
+.screen { display: none; min-height: 100vh; padding: 24px 16px; }
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#s-map.active, #s-learn.active, #s-game.active { display: block; }
+
+/* WELCOME */
+#s-welcome { text-align: center; background: radial-gradient(ellipse at 50% 30%, #0d1f3c 0%, var(--bg) 70%); }
+.logo { font-size: clamp(3rem, 10vw, 6rem); font-weight: 900; letter-spacing: -2px; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: float 3s ease-in-out infinite; }
+@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.subtitle { font-size: 1.1rem; color: var(--muted); margin: 8px 0 40px; letter-spacing: 2px; text-transform: uppercase; }
+.btn { display: inline-block; padding: 14px 32px; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+.btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,255,0.4); }
+.btn-gold { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; }
+.btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,158,11,0.4); }
+.btn-outline { background: transparent; color: var(--accent); border: 2px solid var(--accent); border-radius: 8px; padding: 10px 24px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-outline:hover { background: var(--accent); color: #000; }
+.btn-sm { padding: 8px 20px; font-size: 0.9rem; }
+
+/* DIFFICULTY SCREEN */
+#s-difficulty { text-align: center; }
+.diff-title { font-size: 2rem; font-weight: 800; margin-bottom: 8px; }
+.diff-subtitle { color: var(--muted); margin-bottom: 40px; font-size: 1rem; }
+.diff-cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+.diff-card { background: var(--panel); border-radius: 20px; padding: 36px 28px; width: 280px; cursor: pointer; border: 2px solid transparent; transition: all 0.3s; text-align: left; }
+.diff-card:hover { transform: translateY(-6px); }
+.diff-card.expert-card { border-color: var(--expert); }
+.diff-card.expert-card:hover { box-shadow: 0 16px 48px rgba(0,212,255,0.25); background: #0d2233; }
+.diff-card.pro-card { border-color: var(--pro); }
+.diff-card.pro-card:hover { box-shadow: 0 16px 48px rgba(245,158,11,0.25); background: #221a08; }
+.diff-badge { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 16px; }
+.badge-expert { background: rgba(0,212,255,0.15); color: var(--expert); }
+.badge-pro { background: rgba(245,158,11,0.15); color: var(--pro); }
+.diff-card h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 12px; }
+.diff-card p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 16px; }
+.diff-features { list-style: none; }
+.diff-features li { color: var(--text); font-size: 0.85rem; padding: 4px 0; padding-left: 20px; position: relative; }
+.diff-features li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+.diff-features li.pro-feature::before { color: var(--pro); }
+
+/* MAP */
+#s-map { padding: 24px 16px; }
+.map-header { display: flex; align-items: center; justify-content: space-between; max-width: 900px; margin: 0 auto 24px; flex-wrap: wrap; gap: 12px; }
+.map-header h1 { font-size: 1.6rem; font-weight: 800; }
+.score-badge { background: var(--panel2); border-radius: 50px; padding: 8px 20px; font-size: 0.9rem; color: var(--accent); font-weight: 700; }
+.diff-indicator { padding: 4px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; max-width: 900px; margin: 0 auto; }
+.level-card { background: var(--panel); border-radius: 16px; padding: 20px; cursor: pointer; border: 2px solid transparent; transition: all 0.25s; position: relative; overflow: hidden; }
+.level-card:hover:not(.locked) { transform: translateY(-4px); }
+.level-card.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.5); }
+.level-card.completed { border-color: var(--green); }
+.level-card.expert-level { border-color: rgba(0,212,255,0.3); }
+.level-card.expert-level:hover:not(.locked) { border-color: var(--expert); box-shadow: 0 8px 24px rgba(0,212,255,0.2); }
+.level-card.pro-level { border-color: rgba(245,158,11,0.3); }
+.level-card.pro-level:hover:not(.locked) { border-color: var(--pro); box-shadow: 0 8px 24px rgba(245,158,11,0.2); }
+.level-num { font-size: 2rem; font-weight: 900; color: var(--muted); margin-bottom: 8px; }
+.level-name { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+.level-tag { font-size: 0.75rem; color: var(--muted); }
+.level-stars { margin-top: 12px; font-size: 1.1rem; letter-spacing: 2px; }
+.lock-icon { position: absolute; top: 12px; right: 12px; font-size: 1.2rem; }
+
+/* LEARN */
+#s-learn { padding: 24px 16px; }
+.learn-inner { max-width: 700px; margin: 0 auto; }
+.learn-header { margin-bottom: 24px; }
+.learn-header h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+.learn-header p { color: var(--muted); font-size: 0.9rem; }
+.concept-list { background: var(--panel); border-radius: 16px; padding: 24px; margin-bottom: 24px; list-style: none; }
+.concept-list li { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.95rem; line-height: 1.6; padding-left: 24px; position: relative; }
+.concept-list li:last-child { border-bottom: none; }
+.concept-list li::before { content: "▹"; position: absolute; left: 0; color: var(--accent); }
+code { background: rgba(0,212,255,0.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; color: var(--accent); font-size: 0.9em; }
+
+/* GAME */
+#s-game { padding: 24px 16px; }
+.game-inner { max-width: 700px; margin: 0 auto; }
+.game-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+.progress-bar-wrap { flex: 1; height: 6px; background: var(--panel2); border-radius: 3px; min-width: 120px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.4s; }
+.q-counter { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.q-score { font-size: 0.9rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.streak-badge { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; padding: 3px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+.question-box { background: var(--panel); border-radius: 20px; padding: 28px; margin-bottom: 20px; }
+.q-type-badge { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+.q-text { font-size: 1.15rem; font-weight: 600; line-height: 1.6; }
+.options { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.opt-btn { background: var(--panel2); border: 2px solid transparent; border-radius: 12px; padding: 14px 18px; text-align: left; font-size: 1rem; color: var(--text); cursor: pointer; transition: all 0.2s; font-family: inherit; }
+.opt-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(0,212,255,0.08); }
+.opt-btn.correct { border-color: var(--green); background: rgba(16,185,129,0.15); color: #6ee7b7; }
+.opt-btn.wrong { border-color: var(--red); background: rgba(239,68,68,0.15); color: #fca5a5; }
+.opt-btn:disabled { cursor: default; }
+.tf-options { display: flex; gap: 12px; margin-top: 4px; }
+.tf-btn { flex: 1; background: var(--panel2); border: 2px solid transparent; border-radius: 12px; padding: 16px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; color: var(--text); font-family: inherit; text-align: center; }
+.tf-btn:hover:not(:disabled) { border-color: var(--accent); }
+.tf-btn.correct { border-color: var(--green); background: rgba(16,185,129,0.15); color: #6ee7b7; }
+.tf-btn.wrong { border-color: var(--red); background: rgba(239,68,68,0.15); color: #fca5a5; }
+.explain-box { background: var(--panel2); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; padding: 14px 16px; margin-top: 16px; font-size: 0.9rem; line-height: 1.6; color: #94a3b8; }
+.explain-box strong { color: var(--text); }
+.hint-box { font-size: 0.8rem; color: var(--muted); font-style: italic; margin-top: 8px; }
+#btn-next { width: 100%; margin-top: 16px; }
+
+/* RESULT */
+#s-result { text-align: center; }
+.result-icon { font-size: 5rem; margin-bottom: 16px; animation: bounce 0.5s; }
+@keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+.result-title { font-size: 2rem; font-weight: 800; margin-bottom: 8px; }
+.result-stars { font-size: 2.5rem; letter-spacing: 4px; margin: 16px 0; }
+.result-score { font-size: 1.1rem; color: var(--muted); margin-bottom: 24px; }
+.result-score span { color: var(--accent); font-weight: 700; font-size: 1.4rem; }
+.result-breakdown { background: var(--panel); border-radius: 16px; padding: 20px; max-width: 500px; width: 100%; margin-bottom: 24px; }
+.result-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.9rem; }
+.result-row:last-child { border-bottom: none; }
+.result-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* FINAL */
+#s-final { text-align: center; }
+.final-trophy { font-size: 6rem; animation: float 2s ease-in-out infinite; margin-bottom: 16px; }
+.final-title { font-size: 2.2rem; font-weight: 900; margin-bottom: 8px; }
+.final-sub { color: var(--muted); margin-bottom: 24px; font-size: 1rem; }
+.certificate { background: var(--panel); border-radius: 20px; border: 2px solid var(--gold); padding: 32px; max-width: 500px; width: 100%; margin-bottom: 24px; }
+.cert-title { font-size: 1.1rem; text-transform: uppercase; letter-spacing: 3px; color: var(--gold); margin-bottom: 16px; }
+.cert-name { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+.cert-body { color: var(--muted); font-size: 0.95rem; line-height: 1.8; }
+.cert-score { font-size: 1.5rem; font-weight: 700; color: var(--accent); margin: 12px 0; }
+
+/* Confetti */
+.confetti { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
+.cpiece { position: absolute; width: 10px; height: 10px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.shake { animation: shake 0.4s; }
+
+@media (max-width: 600px) {
+  .diff-cards { flex-direction: column; align-items: center; }
+  .diff-card { width: 100%; max-width: 340px; }
+  .levels-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media print {
+  .screen { display: none !important; }
+  #s-final { display: block !important; }
+  .final-btns { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="s-welcome" class="screen active">
+  <div class="logo">IP-HELD</div>
+  <div class="subtitle">Netzwerk-Lernspiel · IPv4 &amp; IPv6</div>
+  <p style="color:var(--muted);max-width:440px;margin-bottom:40px;font-size:0.95rem;line-height:1.7;">
+    Werde zum IP-Helden! Lerne und trainiere die Grundlagen moderner IP-Adressierung auf spielerische Weise.
+  </p>
+  <button class="btn btn-primary" onclick="showScreen('s-difficulty')">Spiel starten</button>
+</div>
+
+<!-- DIFFICULTY -->
+<div id="s-difficulty" class="screen">
+  <h2 class="diff-title">Schwierigkeitsgrad wählen</h2>
+  <p class="diff-subtitle">Wähle dein Level – du kannst jederzeit wechseln</p>
+  <div class="diff-cards">
+    <div class="diff-card expert-card" onclick="selectDifficulty('expert')">
+      <div class="diff-badge badge-expert">Expert</div>
+      <h3 style="color:var(--expert)">Expert</h3>
+      <p>Wende dein Wissen an und übertrage Konzepte auf konkrete Szenarien.</p>
+      <ul class="diff-features">
+        <li>7 Lernlevel · 49 Fragen</li>
+        <li>Anwendungs- &amp; Transferaufgaben</li>
+        <li>IPv4, Subnetzmasken, Adresstypen</li>
+        <li>NAT, ARP, DHCP, IPv6</li>
+      </ul>
+    </div>
+    <div class="diff-card pro-card" onclick="selectDifficulty('pro')">
+      <div class="diff-badge badge-pro">Pro</div>
+      <h3 style="color:var(--pro)">Pro</h3>
+      <p>Für Fortgeschrittene: zusätzlich binäres Rechnen, Subnetting und VLSM.</p>
+      <ul class="diff-features">
+        <li>10 Lernlevel · 70 Fragen</li>
+        <li class="pro-feature">Binär-/Hex-Rechnen</li>
+        <li class="pro-feature">Subnetting &amp; CIDR</li>
+        <li class="pro-feature">VLSM – effiziente Adressvergabe</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- MAP -->
+<div id="s-map" class="screen">
+  <div class="map-header">
+    <div>
+      <h1>&#127758; Karte</h1>
+      <div id="diff-indicator" class="diff-indicator" style="margin-top:4px;"></div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <div class="score-badge">&#9733; <span id="map-score">0</span> Pkt.</div>
+      <button class="btn-outline btn-sm" onclick="showScreen('s-difficulty')">Schwierigkeit</button>
+    </div>
+  </div>
+  <div id="levels-grid" class="levels-grid"></div>
+</div>
+
+<!-- LEARN -->
+<div id="s-learn" class="screen">
+  <div class="learn-inner">
+    <div class="learn-header">
+      <div id="learn-badge" class="diff-badge" style="margin-bottom:8px;"></div>
+      <h2 id="learn-title">Level-Titel</h2>
+      <p id="learn-sub" style="color:var(--muted);margin-top:4px;"></p>
+    </div>
+    <ul id="concept-list" class="concept-list"></ul>
+    <div style="display:flex;gap:12px;justify-content:flex-end;">
+      <button class="btn-outline btn-sm" onclick="showMap()">&#8592; Karte</button>
+      <button class="btn btn-primary" onclick="startLevel()">Quiz starten &#9658;</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="s-game" class="screen">
+  <div class="game-inner">
+    <div class="game-top">
+      <div class="q-counter" id="q-counter">Frage 1 / 7</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div id="streak-display"></div>
+      <div class="q-score" id="q-score">0 Pkt.</div>
+    </div>
+    <div id="question-box" class="question-box">
+      <div class="q-type-badge" id="q-type-badge"></div>
+      <div class="q-text" id="q-text"></div>
+      <div id="hint-box" class="hint-box"></div>
+    </div>
+    <div id="options-area" class="options"></div>
+    <div id="explain-area"></div>
+    <button id="btn-next" class="btn btn-primary" style="display:none;" onclick="nextQuestion()">Weiter &#8594;</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="s-result" class="screen">
+  <div id="result-icon" class="result-icon"></div>
+  <div id="result-title" class="result-title"></div>
+  <div id="result-stars" class="result-stars"></div>
+  <div class="result-score">Punkte: <span id="result-score-val">0</span></div>
+  <div class="result-breakdown" id="result-breakdown"></div>
+  <div class="result-btns">
+    <button class="btn-outline" onclick="retryLevel()">&#8635; Nochmal</button>
+    <button class="btn btn-primary" onclick="showMap()">&#127758; Karte</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div id="s-final" class="screen">
+  <div class="final-trophy">&#127942;</div>
+  <div id="final-title" class="final-title"></div>
+  <div id="final-sub" class="final-sub"></div>
+  <div class="certificate" id="certificate">
+    <div class="cert-title">&#127941; Abschluss-Zertifikat</div>
+    <div class="cert-name" id="cert-diff-name"></div>
+    <div class="cert-body">hat alle Level erfolgreich abgeschlossen und ist damit zertifizierter</div>
+    <div class="cert-score" id="cert-score"></div>
+    <div class="cert-body" id="cert-date"></div>
+  </div>
+  <div class="final-btns" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button class="btn-outline" onclick="window.print()">&#128438; Drucken</button>
+    <button class="btn btn-primary" onclick="showScreen('s-difficulty')">Neu starten</button>
+  </div>
+</div>
+
+<div class="confetti" id="confetti"></div>
+
+<script>
+// ============================================================
+// GAME DATA
+// ============================================================
+
+const LEVELS_EXPERT = [
+  {
+    id: 'e1', num: 1, type: 'expert',
+    name: 'IPv4 in der Praxis',
+    tag: 'Grundlagen anwenden',
+    concepts: [
+      'IPv4-Adressen bestehen aus <strong>32 Bits</strong> – 4 Oktette (je 0–255)',
+      'Quell-IP = sendender Host &nbsp;|&nbsp; Ziel-IP = empfangender Host',
+      'Schicht 3 (Vermittlungsschicht) verarbeitet IP-Adressen',
+      'Binär: <code>10000000</code> = 128 &nbsp;|&nbsp; <code>11000000</code> = 192 &nbsp;|&nbsp; <code>11111111</code> = 255',
+      'Gültige Oktette: 0–255 &nbsp;|&nbsp; 256 oder mehr = <strong>ungültig</strong>',
+      'Gesamtzahl IPv4: 2<sup>32</sup> ≈ <strong>4,3 Milliarden</strong> Adressen'
+    ],
+    questions: [
+      { type:'mc', text:'Host A (10.0.0.5) sendet Daten an Server B (10.0.0.20). Was steht im IP-Header als Zieladresse?',
+        opts:['10.0.0.5','10.0.0.20','255.255.255.255','0.0.0.0'], correct:1,
+        explain:'Die <strong>Zieladresse</strong> enthält die IP des Empfängers – in diesem Fall 10.0.0.20 (Server B).' },
+      { type:'mc', text:'Wie viele eindeutige IPv4-Adressen gibt es theoretisch?',
+        opts:['Ca. 65.000','Ca. 4,3 Millionen','Ca. 4,3 Milliarden','Ca. 4,3 Billionen'], correct:2,
+        explain:'2<sup>32</sup> = 4.294.967.296 ≈ <strong>4,3 Milliarden</strong> IPv4-Adressen.' },
+      { type:'mc', text:'Welche IP-Adresse ist syntaktisch UNGÜLTIG?',
+        opts:['192.168.0.1','10.0.0.255','172.16.300.1','1.1.1.1'], correct:2,
+        explain:'Jedes Oktett muss zwischen <strong>0 und 255</strong> liegen. 300 ist ungültig.' },
+      { type:'mc', text:'Welche OSI-Schicht ist für IPv4-Adressen zuständig?',
+        opts:['Schicht 1 – Bitübertragung','Schicht 2 – Sicherung','Schicht 3 – Vermittlung','Schicht 4 – Transport'], correct:2,
+        explain:'IP-Adressen werden auf <strong>Schicht 3</strong> (Network Layer) verarbeitet, z.B. von Routern.' },
+      { type:'mc', text:'Ein Oktett hat den Binärwert 10000000. Welcher Dezimalwert ist das?',
+        opts:['64','128','192','255'], correct:1,
+        explain:'<code>10000000</code> = 2<sup>7</sup> = <strong>128</strong>' },
+      { type:'tf', text:'Jeder Netzwerkteilnehmer muss eine eindeutige IP-Adresse im Netzwerk besitzen.', correct:0,
+        explain:'Ja – doppelte IPs führen zu Kommunikationsproblemen (IP-Konflikt).' },
+      { type:'tf', text:'Die IPv4-Quelladresse im Paket gehört immer dem sendenden Host.', correct:0,
+        explain:'Richtig – die Quelladresse identifiziert den Absender, damit der Empfänger antworten kann.' }
+    ]
+  },
+  {
+    id: 'e2', num: 2, type: 'expert',
+    name: 'Subnetzmasken berechnen',
+    tag: 'Netzadressen ermitteln',
+    concepts: [
+      'Netzwerkadresse = IP <strong>AND</strong> Subnetzmaske (bitweise)',
+      'CIDR /n = n Einsen in der Maske (z.B. /24 = 255.255.255.0)',
+      'Nutzbare Hosts = <strong>2<sup>Host-Bits</sup> – 2</strong> (Netz + Broadcast abziehen)',
+      '/28 → 4 Host-Bits → 2<sup>4</sup>–2 = <strong>14 nutzbare Hosts</strong>',
+      '/32 bezeichnet <strong>genau einen Host</strong> (0 Host-Bits)'
+    ],
+    questions: [
+      { type:'mc', text:'Host: 192.168.10.50, Maske: 255.255.255.0. Wie lautet die Netzwerkadresse?',
+        opts:['192.168.10.0','192.168.0.0','192.168.10.50','192.168.10.255'], correct:0,
+        explain:'<code>192.168.10.50 AND 255.255.255.0 = 192.168.10.0</code>' },
+      { type:'mc', text:'Wie viele nutzbare Hosts hat ein /24-Netz?',
+        opts:['256','255','254','253'], correct:2,
+        explain:'2<sup>8</sup> – 2 = <strong>254</strong>. Netzwerk- und Broadcast-Adresse werden abgezogen.' },
+      { type:'mc', text:'Wie lautet die CIDR-Schreibweise für 255.255.0.0?',
+        opts:['/8','/16','/24','/32'], correct:1,
+        explain:'255.255.0.0 = 16 Einsen = <strong>/16</strong>' },
+      { type:'mc', text:'172.16.5.10/16 und 172.16.200.1/16 – Befinden sie sich im gleichen Netz?',
+        opts:['Ja – beide im Netz 172.16.0.0','Nein – verschiedene Subnetze','Ja – aber nur mit NAT','Nein – verschiedene Klassen'], correct:0,
+        explain:'Beide IPs AND /16-Maske = <strong>172.16.0.0</strong> – gleiches Netz.' },
+      { type:'mc', text:'Wie viele Host-Bits hat eine /28-Maske?',
+        opts:['2 Bits','4 Bits','6 Bits','8 Bits'], correct:1,
+        explain:'32 – 28 = <strong>4 Host-Bits</strong> → 14 nutzbare Hosts' },
+      { type:'mc', text:'11111111.11111111.11111111.11000000 in CIDR-Notation?',
+        opts:['/24','/25','/26','/27'], correct:2,
+        explain:'8+8+8+2 = 26 Einsen = <strong>/26</strong> = 255.255.255.192' },
+      { type:'tf', text:'/32 bezeichnet genau einen einzelnen Host.', correct:0,
+        explain:'Richtig – /32 hat 0 Host-Bits. Diese Maske adressiert genau einen Host.' }
+    ]
+  },
+  {
+    id: 'e3', num: 3, type: 'expert',
+    name: 'Adresstypen erkennen',
+    tag: 'Unicast · Broadcast · Multicast',
+    concepts: [
+      '<strong>Unicast</strong>: 1 Absender → 1 Empfänger',
+      '<strong>Broadcast</strong>: 1 Absender → alle im Segment (255.255.255.255)',
+      '<strong>Multicast</strong>: 1 Absender → Gruppe (224.0.0.0 – 239.255.255.255)',
+      'DHCP-Discover = Broadcast (Client kennt Server-IP nicht)',
+      'Broadcast erhöht CPU-Last aller Hosts im Segment (Broadcast Storm)'
+    ],
+    questions: [
+      { type:'mc', text:'Ein Host sendet ein Paket an 224.0.0.5. Was ist das?',
+        opts:['Unicast','Broadcast','Multicast','Anycast'], correct:2,
+        explain:'<strong>224.0.0.0 – 239.255.255.255</strong> ist der IPv4-Multicast-Bereich.' },
+      { type:'mc', text:'DHCP-Discovery – an welche Adresse wird gesendet?',
+        opts:['An den bekannten DHCP-Server','255.255.255.255 (Broadcast)','An eine Multicast-Gruppe','Loopback 127.0.0.1'], correct:1,
+        explain:'Der Client kennt die Server-IP noch nicht → <strong>Broadcast 255.255.255.255</strong>.' },
+      { type:'mc', text:'Warum ist übermäßiger Broadcast problematisch?',
+        opts:['Broadcasts können nicht geroutet werden','Alle Hosts müssen jeden Broadcast verarbeiten','Broadcasts belegen immer 1 Gbit/s','Broadcasts werden nur von Switches geblockt'], correct:1,
+        explain:'Jeder Broadcast unterbricht alle Hosts im Segment – <strong>CPU-Last steigt</strong> mit Anzahl der Hosts.' },
+      { type:'mc', text:'Ein Video-Server soll 1.000 Abonnenten gleichzeitig versorgen. Was ist am effizientesten?',
+        opts:['1.000 Unicast-Streams','Einen Broadcast senden','Einen Multicast-Stream senden','1.000 TCP-Verbindungen'], correct:2,
+        explain:'<strong>Multicast</strong> sendet einen Stream – nur interessierte Hosts empfangen ihn.' },
+      { type:'tf', text:'192.168.1.255 in einem /24-Netz ist die Broadcast-Adresse dieses Netzes.', correct:0,
+        explain:'Die letzte Adresse eines Subnetzes ist immer die <strong>Broadcast-Adresse</strong>.' },
+      { type:'mc', text:'Welche Adressart nutzt Host A, wenn er gezielt nur Host B ansprechen will?',
+        opts:['Broadcast','Multicast','Unicast','Anycast'], correct:2,
+        explain:'<strong>Unicast</strong>: gezielte 1:1-Kommunikation zwischen zwei Hosts.' }
+    ]
+  },
+  {
+    id: 'e4', num: 4, type: 'expert',
+    name: 'Private IPs & NAT',
+    tag: 'RFC 1918 · Adressvergabe',
+    concepts: [
+      'RFC 1918 private Bereiche: <code>10.x.x.x</code> · <code>172.16–31.x.x</code> · <code>192.168.x.x</code>',
+      'Private IPs sind im <strong>Internet nicht routbar</strong> → NAT erforderlich',
+      '<strong>NAT</strong> tauscht am Router private gegen öffentliche IP',
+      '<code>127.0.0.1</code> = Loopback – Selbsttest, nie im Netzwerk sichtbar',
+      '<code>169.254.x.x</code> = APIPA – kein DHCP erreichbar (auto-konfiguriert)'
+    ],
+    questions: [
+      { type:'mc', text:'Welche IP-Adresse ist ÖFFENTLICH (im Internet erreichbar)?',
+        opts:['10.50.200.1','172.25.0.1','192.168.99.1','8.8.8.8'], correct:3,
+        explain:'<strong>8.8.8.8</strong> (Google DNS) ist öffentlich. Die anderen sind RFC-1918-privat.' },
+      { type:'mc', text:'Kann 192.168.1.1 direkt aus dem Internet kontaktiert werden?',
+        opts:['Ja, immer','Nein – private Adressen sind nicht internet-routbar','Ja, mit IPv6','Nein, nur mit VPN'], correct:1,
+        explain:'RFC-1918-Adressen werden von Internet-Routern <strong>nicht weitergeleitet</strong>.' },
+      { type:'mc', text:'300 Mitarbeiter, aber nur 1 öffentliche IP – welche Technologie ermöglicht Internetzugang?',
+        opts:['DHCP','NAT (Network Address Translation)','DNS','ARP'], correct:1,
+        explain:'<strong>NAT</strong> übersetzt private Adressen in die eine öffentliche IP des Routers.' },
+      { type:'mc', text:'Ein Host bekommt automatisch 169.254.5.10. Was bedeutet das?',
+        opts:['DHCP hat erfolgreich eine Adresse vergeben','Der Host hat eine statische IP','DHCP nicht erreichbar – APIPA-Adresse','IPv6 ist aktiviert'], correct:2,
+        explain:'<strong>APIPA</strong> (169.254.x.x) wird vergeben, wenn kein DHCP-Server antwortet.' },
+      { type:'mc', text:'Wozu dient 127.0.0.1?',
+        opts:['Standard-Gateway-Adresse','Loopback – lokaler Softwaretest','Broadcast-Adresse','Netzwerkadresse'], correct:1,
+        explain:'<strong>Loopback 127.0.0.1</strong>: Pakete bleiben auf dem Host, kein Netzwerk benötigt.' },
+      { type:'tf', text:'Nach NAT sieht der Zielserver die private IP des Clients.', correct:1,
+        explain:'Falsch – NAT ersetzt die private Quell-IP durch die <strong>öffentliche IP</strong> des Routers.' },
+      { type:'mc', text:'Welcher RFC definiert private IPv4-Adressbereiche?',
+        opts:['RFC 791','RFC 1918','RFC 2460','RFC 4291'], correct:1,
+        explain:'<strong>RFC 1918</strong> definiert die drei privaten Adressbereiche.' }
+    ]
+  },
+  {
+    id: 'e5', num: 5, type: 'expert',
+    name: 'ARP, DHCP & Segmentierung',
+    tag: 'Protokolle & Netztrennung',
+    concepts: [
+      '<strong>ARP</strong>: löst IP-Adresse → MAC-Adresse auf (Broadcast-Anfrage)',
+      'ARP-Cache speichert IP→MAC-Zuordnungen temporär',
+      '<strong>DORA</strong>: Discover → Offer → Request → Acknowledge',
+      'Segmentierung = kleinere Broadcast-Domänen → weniger Störungen',
+      'Broadcast-Domäne endet am <strong>Router</strong>'
+    ],
+    questions: [
+      { type:'mc', text:'Host A will Host B (192.168.1.20) erreichen, kennt die MAC nicht. Was passiert?',
+        opts:['Paket wird verworfen','Host A sendet einen ARP-Request als Broadcast','Host A fragt den Router','Host A sendet ein ICMP-Paket'], correct:1,
+        explain:'<strong>ARP</strong> (Address Resolution Protocol) löst IP→MAC per Broadcast-Anfrage auf.' },
+      { type:'mc', text:'Korrekte Reihenfolge des DHCP-Prozesses (DORA)?',
+        opts:['Offer → Discover → Ack → Request','Discover → Offer → Request → Acknowledge','Request → Discover → Offer → Ack','Discover → Request → Offer → Ack'], correct:1,
+        explain:'<strong>D</strong>iscover → <strong>O</strong>ffer → <strong>R</strong>equest → <strong>A</strong>cknowledge' },
+      { type:'mc', text:'Ein ARP-Request wird gesendet als ...',
+        opts:['Unicast an den Router','Multicast an eine Gruppe','Broadcast an alle im Segment','Loopback an sich selbst'], correct:2,
+        explain:'ARP nutzt <strong>Broadcast (FF:FF:FF:FF:FF:FF)</strong> – alle im Segment können antworten.' },
+      { type:'mc', text:'Warum verbessert Netzwerksegmentierung die Leistung?',
+        opts:['Weniger Hosts insgesamt','Broadcasts betreffen nur das eigene Segment','Router sind schneller als Switches','Jedes Segment hat mehr Bandbreite'], correct:1,
+        explain:'Kleinere <strong>Broadcast-Domänen</strong> = weniger Unterbrechungen für jeden Host.' },
+      { type:'tf', text:'Der ARP-Cache speichert temporär IP-zu-MAC-Zuordnungen.', correct:0,
+        explain:'Richtig – der ARP-Cache vermeidet wiederholte ARP-Anfragen für bekannte Hosts.' },
+      { type:'mc', text:'Was enthält ein ARP-Reply?',
+        opts:['Nur die IP des Absenders','MAC-Adresse des angefragten Hosts','Routing-Tabellen-Einträge','DHCP-Lease-Informationen'], correct:1,
+        explain:'Der ARP-Reply enthält die <strong>MAC-Adresse</strong> des Hosts mit der gesuchten IP.' }
+    ]
+  },
+  {
+    id: 'e6', num: 6, type: 'expert',
+    name: 'IPv6 & Übergang',
+    tag: 'Dual Stack · Tunneling · NAT64',
+    concepts: [
+      'IPv4 erschöpft → IPv6 mit <strong>128 Bit</strong> (340 Undezillionen Adressen)',
+      '<strong>Dual Stack</strong>: Gerät hat gleichzeitig IPv4 + IPv6 aktiviert',
+      '<strong>Tunneling</strong>: IPv6-Pakete in IPv4 gekapselt für Übergangsbetrieb',
+      '<strong>NAT64</strong>: Brücke zwischen reinen IPv6-Hosts und IPv4-Servern',
+      '<code>FE80::/10</code> = link-lokale Adressen (nur im lokalen Segment gültig)'
+    ],
+    questions: [
+      { type:'mc', text:'Warum wurde IPv6 entwickelt?',
+        opts:['IPv4 war zu komplex','IPv4-Adressraum ist erschöpft','IPv4 unterstützt kein Routing','IPv6 ist billiger'], correct:1,
+        explain:'Durch IoT, Smartphones und globales Wachstum wurden alle IPv4-Adressen <strong>vergeben</strong>.' },
+      { type:'mc', text:'Was bedeutet Dual Stack im Betrieb?',
+        opts:['Zwei Router parallel','IPv4 und IPv6 gleichzeitig auf einem Gerät','Zwei Subnetzmasken pro IP','Lastverteilung auf zwei Links'], correct:1,
+        explain:'<strong>Dual Stack</strong>: Ein Gerät hat sowohl eine IPv4- als auch eine IPv6-Adresse aktiv.' },
+      { type:'mc', text:'Welche Übergangstechnik kapselt IPv6-Pakete in IPv4-Pakete?',
+        opts:['NAT64','Dual Stack','Tunneling','VLSM'], correct:2,
+        explain:'<strong>Tunneling</strong> ermöglicht IPv6-Transport über bestehende IPv4-Infrastruktur.' },
+      { type:'mc', text:'Wie viele hexadezimale Ziffern hat eine vollständige IPv6-Adresse?',
+        opts:['16','32','64','128'], correct:1,
+        explain:'128 Bit ÷ 4 Bit/Hex = <strong>32 Hex-Ziffern</strong> (8 Gruppen × 4 Ziffern)' },
+      { type:'mc', text:'Eine IPv6-Adresse beginnt mit FE80. Was bedeutet das?',
+        opts:['Globale Unicast-Adresse','Multicast-Adresse','Link-lokale Adresse','Loopback-Adresse'], correct:2,
+        explain:'<strong>FE80::/10</strong> ist der link-lokale Bereich – nur im lokalen Segment gültig.' },
+      { type:'tf', text:'IPv6 löst das NAT-Problem, da genug Adressen für alle Geräte vorhanden sind.', correct:0,
+        explain:'Richtig – mit 340 Undezillionen Adressen braucht IPv6 <strong>kein NAT</strong> mehr.' },
+      { type:'tf', text:'NAT64 ermöglicht Kommunikation zwischen IPv6-Hosts und IPv4-Servern.', correct:0,
+        explain:'Richtig – NAT64 übersetzt zwischen den Adressfamilien.' }
+    ]
+  },
+  {
+    id: 'e7', num: 7, type: 'expert',
+    name: 'IPv6 Notation & Komprimierung',
+    tag: 'Regel 1 · Regel 2 · Fehler',
+    concepts: [
+      '<strong>Regel 1</strong>: Führende Nullen im Hextet weglassen (<code>0DB8</code> → <code>DB8</code>)',
+      '<strong>Regel 2</strong>: Längste Nullsequenz durch <code>::</code> ersetzen',
+      '<code>::</code> darf in einer IPv6-Adresse nur <strong>einmal</strong> vorkommen',
+      '<code>::1</code> = IPv6-Loopback (127 Nullen + 1)',
+      '8 Hextets × 4 Ziffern = 32 Hex-Ziffern gesamt'
+    ],
+    questions: [
+      { type:'mc', text:'Korrekte Kurzform von 2001:0DB8:0000:0000:0000:0000:0000:0001?',
+        opts:['2001:DB8:0:0:0:0:0:1','2001:DB8::1','2001::DB8::1','2001:DB8:00::1'], correct:1,
+        explain:'Regel 1: 0DB8→DB8. Regel 2: längste Nullsequenz (7× 0) → <code>::</code>. Ergebnis: <strong>2001:DB8::1</strong>' },
+      { type:'mc', text:'Welche Kurzschreibweise ist FALSCH?',
+        opts:['2001:DB8::1','FE80::1','::1','2001::DB8::1'], correct:3,
+        explain:'<strong>::</strong> darf nur EINMAL vorkommen. <code>2001::DB8::1</code> ist ungültig.' },
+      { type:'mc', text:'Wie viele Hextets hat eine vollständige IPv6-Adresse?',
+        opts:['4','6','8','16'], correct:2,
+        explain:'128 Bit ÷ 16 Bit/Hextet = <strong>8 Hextets</strong>' },
+      { type:'mc', text:'Welche vollständige IPv6-Adresse entspricht ::1?',
+        opts:['0001:0000:…:0000','0000:0000:…:0001','0000:0001:…:0000','1111:…:1111'], correct:1,
+        explain:'<code>::1</code> = 7 Gruppen à 0000 + letzte Gruppe 0001 = IPv6-<strong>Loopback</strong>' },
+      { type:'mc', text:'0DB8 nach Regel 1 vereinfacht ergibt?',
+        opts:['DB8','0B8','08','D8'], correct:0,
+        explain:'<strong>Führende Nullen</strong> werden weggelassen: 0DB8 → <code>DB8</code>' },
+      { type:'tf', text:'Führende Nullen in einem IPv6-Hextet können weggelassen werden.', correct:0,
+        explain:'Richtig – das ist <strong>Regel 1</strong> der IPv6-Komprimierung.' },
+      { type:'mc', text:'Vereinfachte Form von 2001:0000:0000:0001:0000:0000:0000:0001?',
+        opts:['2001::1:1','2001:0:0:1::1','2001::0001::1','2001:1::1'], correct:1,
+        explain:'Längste Null-Sequenz (3× 0000 am Ende) → ::. Kürzere am Anfang bleibt: <strong>2001:0:0:1::1</strong>' }
+    ]
+  }
+];
+
+const LEVELS_PRO_EXTRA = [
+  {
+    id: 'p8', num: 8, type: 'pro',
+    name: 'Binär & Subnetting-Basics',
+    tag: 'AND-Operation · Borrowed Bits',
+    concepts: [
+      'Binärwerte: 128 64 32 16 8 4 2 1 (2<sup>7</sup> bis 2<sup>0</sup>)',
+      '<strong>AND</strong>: 1∧1=1 · alle anderen = 0 → ermittelt Netzwerkadresse',
+      '<code>192</code> = <code>11000000</code> &nbsp;|&nbsp; <code>128</code> = <code>10000000</code> &nbsp;|&nbsp; <code>160</code> = <code>10100000</code>',
+      '<strong>Borrowed Bits</strong>: Host-Bits werden für Subnetz-ID „geborgt"',
+      '255.255.255.192 = /26 (26 Einsen) → 2 geborgten Bits aus /24'
+    ],
+    questions: [
+      { type:'mc', text:'Was ist 192 in Binär?',
+        opts:['10000000','11000000','11100000','11110000'], correct:1,
+        explain:'192 = 128+64 = 2<sup>7</sup>+2<sup>6</sup> = <strong>11000000</strong>' },
+      { type:'mc', text:'Was ergibt 10101100 AND 11111111?',
+        opts:['10101100','11111111','00000000','01010011'], correct:0,
+        explain:'AND mit lauter Einsen ergibt den <strong>Originalwert</strong>: 10101100' },
+      { type:'mc', text:'255.255.255.192 in CIDR-Notation?',
+        opts:['/24','/25','/26','/27'], correct:2,
+        explain:'11111111.11111111.11111111.<strong>11</strong>000000 = 26 Einsen = <strong>/26</strong>' },
+      { type:'mc', text:'Welche Netzwerkadresse hat 192.168.1.100 /26?',
+        opts:['192.168.1.64','192.168.1.0','192.168.1.128','192.168.1.96'], correct:0,
+        explain:'100 (01100100) AND 192 (11000000) = 01000000 = 64 → Netz: <strong>192.168.1.64</strong>' },
+      { type:'mc', text:'Wie viele Bits werden von /24 auf /26 geborgt?',
+        opts:['1 Bit','2 Bits','4 Bits','8 Bits'], correct:1,
+        explain:'26 – 24 = <strong>2 geborgten Bits</strong> → 4 Subnetze möglich' },
+      { type:'tf', text:'255.255.255.128 entspricht der Präfixlänge /25.', correct:0,
+        explain:'11111111.11111111.11111111.<strong>1</strong>0000000 = 25 Einsen = <strong>/25</strong>' },
+      { type:'mc', text:'Oktet 10100000 – welcher Dezimalwert?',
+        opts:['128','160','192','224'], correct:1,
+        explain:'2<sup>7</sup>+2<sup>5</sup> = 128+32 = <strong>160</strong>' }
+    ]
+  },
+  {
+    id: 'p9', num: 9, type: 'pro',
+    name: 'Subnetting',
+    tag: 'Netz · Broadcast · Hosts',
+    concepts: [
+      'Nutzbare Hosts = <strong>2<sup>n</sup> – 2</strong> (n = Anzahl Host-Bits)',
+      'Subnetze aus /24: 2<sup>(neue Präfix – 24)</sup>',
+      'Block-Größe = 2<sup>Host-Bits</sup> → /26: Block 64, /27: Block 32',
+      'Broadcast = Netzwerkadresse + Block-Größe – 1',
+      'Erster Host = Netzadresse + 1 &nbsp;|&nbsp; Letzter Host = Broadcast – 1'
+    ],
+    questions: [
+      { type:'mc', text:'Wie viele nutzbare Hosts hat ein /28-Subnetz?',
+        opts:['16','14','12','30'], correct:1,
+        explain:'/28: 4 Host-Bits → 2<sup>4</sup>–2 = <strong>14</strong> nutzbare Hosts' },
+      { type:'mc', text:'Ein /24-Netz wird in /26 unterteilt. Wie viele Subnetze entstehen?',
+        opts:['2','4','8','16'], correct:1,
+        explain:'2 geborgten Bits → 2<sup>2</sup> = <strong>4 Subnetze</strong>' },
+      { type:'mc', text:'Broadcast-Adresse von 192.168.1.0/26?',
+        opts:['192.168.1.63','192.168.1.64','192.168.1.127','192.168.1.255'], correct:0,
+        explain:'Block-Größe /26 = 64. Netz 192.168.1.0 → Broadcast = 0+64–1 = <strong>192.168.1.63</strong>' },
+      { type:'mc', text:'Welche Netzwerkadresse hat Host 10.0.0.130/25?',
+        opts:['10.0.0.0','10.0.0.128','10.0.0.64','10.0.0.192'], correct:1,
+        explain:'/25: Blöcke à 128 → 0–127 (Netz .0) und 128–255 (Netz .128). 130 → <strong>10.0.0.128</strong>' },
+      { type:'mc', text:'Erster nutzbarer Host in 172.16.0.0/24?',
+        opts:['172.16.0.0','172.16.0.1','172.16.1.0','172.16.0.255'], correct:1,
+        explain:'Netzwerkadresse = 172.16.0.0 → erster Host = <strong>172.16.0.1</strong>' },
+      { type:'mc', text:'Für mind. 30 Hosts – wie viele Host-Bits werden benötigt?',
+        opts:['4 Bits (14 Hosts)','5 Bits (30 Hosts)','6 Bits (62 Hosts)','3 Bits (6 Hosts)'], correct:1,
+        explain:'2<sup>5</sup>–2 = <strong>30</strong> – genau das Minimum. 4 Bits würden nur 14 ergeben.' },
+      { type:'mc', text:'Broadcast-Adresse von 192.168.5.0/27?',
+        opts:['192.168.5.31','192.168.5.63','192.168.5.15','192.168.5.255'], correct:0,
+        explain:'Block-Größe /27 = 32 → 0+32–1 = <strong>192.168.5.31</strong>' }
+    ]
+  },
+  {
+    id: 'p10', num: 10, type: 'pro',
+    name: 'VLSM',
+    tag: 'Variable Length Subnet Mask',
+    concepts: [
+      '<strong>VLSM</strong> = verschiedene Subnetzgrößen im selben Adressraum',
+      'Beginne mit dem <strong>größten Subnetz</strong> – verhindert Überlappungen',
+      '/25→126 · /26→62 · /27→30 · /28→14 · /29→6 · /30→2 nutzbare Hosts',
+      'Wähle kleinstmögliche Maske, die Anforderung <strong>noch erfüllt</strong>',
+      '/30 (2 Hosts) = ideal für <strong>Point-to-Point</strong>-Verbindungen'
+    ],
+    questions: [
+      { type:'mc', text:'Was unterscheidet VLSM von Fixed-Length-Subnetting?',
+        opts:['VLSM nutzt immer /24','Verschiedene Subnetzgrößen im selben Adressraum möglich','VLSM ist nur für IPv6','Fixed-Length ist flexibler'], correct:1,
+        explain:'<strong>VLSM</strong>: Jede Abteilung bekommt genau die Subnetzgröße, die sie braucht.' },
+      { type:'mc', text:'Abteilung A braucht 50 Hosts. Welche Präfixlänge ist minimal ausreichend?',
+        opts:['/25 (126 Hosts)','/26 (62 Hosts)','/27 (30 Hosts)','/28 (14 Hosts)'], correct:1,
+        explain:'2<sup>6</sup>–2 = 62 ≥ 50. <strong>/26</strong> passt. /27 (30 Hosts) wäre zu klein.' },
+      { type:'mc', text:'Abteilung B braucht 12 Hosts. Welches Subnetz ist minimal ausreichend?',
+        opts:['/26 (62 Hosts)','/27 (30 Hosts)','/28 (14 Hosts)','/29 (6 Hosts)'], correct:2,
+        explain:'2<sup>4</sup>–2 = 14 ≥ 12. <strong>/28</strong> ist das kleinste passende Subnetz.' },
+      { type:'mc', text:'In welcher Reihenfolge sollte man bei VLSM Subnetze zuweisen?',
+        opts:['Kleinste zuerst','Alphabetisch','Größte zuerst','Zufällig'], correct:2,
+        explain:'<strong>Größte zuerst</strong> – so werden Überlappungen verhindert und Adressraum maximiert.' },
+      { type:'mc', text:'Wie viele nutzbare Adressen hat ein /30-Subnetz?',
+        opts:['1','2','4','6'], correct:1,
+        explain:'2<sup>2</sup>–2 = <strong>2</strong> nutzbare Hosts. Ideal für Point-to-Point-Links.' },
+      { type:'tf', text:'VLSM erlaubt, dass ein /24-Netz gleichzeitig in /26, /27 und /30 unterteilt wird.', correct:0,
+        explain:'Genau das ist VLSM – verschiedene Blockgrößen aus demselben Adressraum.' },
+      { type:'mc', text:'192.168.1.0/24 für 3 Abteilungen (100, 50, 25 Hosts). Welches erste Subnetz für 100 Hosts?',
+        opts:['192.168.1.0/25 (126 Hosts)','192.168.1.0/26 (62 Hosts)','192.168.1.0/24 (254 Hosts)','192.168.1.0/27 (30 Hosts)'], correct:0,
+        explain:'2<sup>7</sup>–2=126 ≥ 100. <strong>/25</strong> ist das kleinste Subnetz das 100 Hosts fassen kann.' }
+    ]
+  }
+];
+
+const LEVELS_PRO = [...LEVELS_EXPERT.map((l,i) => ({...l, num: i+1})), ...LEVELS_PRO_EXTRA];
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const G = {
+  difficulty: null,
+  levels: [],
+  progress: {},
+  totalScore: 0,
+  levelIdx: -1,
+  qIdx: 0,
+  score: 0,
+  answered: [],
+  streak: 0
+};
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============================================================
+// DIFFICULTY SELECTION
+// ============================================================
+function selectDifficulty(diff) {
+  G.difficulty = diff;
+  G.levels = diff === 'expert' ? LEVELS_EXPERT : LEVELS_PRO;
+  const key = diff === 'expert' ? 'ip-held-expert-v1' : 'ip-held-pro-v1';
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    G.totalScore = saved.totalScore || 0;
+    G.progress = saved.progress || {};
+  } catch(e) { G.totalScore = 0; G.progress = {}; }
+  showMap();
+}
+
+function saveProgress() {
+  const key = G.difficulty === 'expert' ? 'ip-held-expert-v1' : 'ip-held-pro-v1';
+  try { localStorage.setItem(key, JSON.stringify({ totalScore: G.totalScore, progress: G.progress })); } catch(e) {}
+}
+
+// ============================================================
+// MAP
+// ============================================================
+function showMap() {
+  const diff = G.difficulty;
+  const ind = document.getElementById('diff-indicator');
+  ind.textContent = diff === 'expert' ? '⚡ Expert-Modus' : '🔥 Pro-Modus';
+  ind.style.background = diff === 'expert' ? 'rgba(0,212,255,0.15)' : 'rgba(245,158,11,0.15)';
+  ind.style.color = diff === 'expert' ? 'var(--expert)' : 'var(--pro)';
+  document.getElementById('map-score').textContent = G.totalScore;
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = '';
+  G.levels.forEach((lv, idx) => {
+    const prog = G.progress[lv.id] || {};
+    const unlocked = idx === 0 || (G.progress[G.levels[idx-1].id] || {}).completed;
+    const stars = prog.stars || 0;
+    const starStr = '★'.repeat(stars) + '☆'.repeat(3-stars);
+    const card = document.createElement('div');
+    const isPro = lv.type === 'pro';
+    card.className = 'level-card ' + (isPro ? 'pro-level' : 'expert-level') + (prog.completed ? ' completed' : '') + (unlocked ? '' : ' locked');
+    card.innerHTML = `
+      <div class="level-num">${String(lv.num).padStart(2,'0')}</div>
+      ${!unlocked ? '<div class="lock-icon">🔒</div>' : ''}
+      ${isPro ? '<div style="font-size:0.7rem;color:var(--pro);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Pro</div>' : ''}
+      <div class="level-name">${lv.name}</div>
+      <div class="level-tag">${lv.tag}</div>
+      <div class="level-stars" style="color:${isPro ? 'var(--pro)' : 'var(--expert)'}">${starStr}</div>
+    `;
+    if (unlocked) card.onclick = () => openLevel(idx);
+    grid.appendChild(card);
+  });
+  showScreen('s-map');
+}
+
+// ============================================================
+// LEARN CARD
+// ============================================================
+function openLevel(idx) {
+  G.levelIdx = idx;
+  const lv = G.levels[idx];
+  const isPro = lv.type === 'pro';
+  const badge = document.getElementById('learn-badge');
+  badge.textContent = isPro ? '🔥 Pro-Level' : '⚡ Expert-Level';
+  badge.style.background = isPro ? 'rgba(245,158,11,0.15)' : 'rgba(0,212,255,0.15)';
+  badge.style.color = isPro ? 'var(--pro)' : 'var(--expert)';
+  document.getElementById('learn-title').textContent = 'Level ' + lv.num + ': ' + lv.name;
+  document.getElementById('learn-sub').textContent = lv.tag + ' · ' + lv.questions.length + ' Fragen';
+  const list = document.getElementById('concept-list');
+  list.innerHTML = lv.concepts.map(c => `<li>${c}</li>`).join('');
+  showScreen('s-learn');
+}
+
+// ============================================================
+// QUIZ
+// ============================================================
+function startLevel() {
+  const lv = G.levels[G.levelIdx];
+  G.qIdx = 0;
+  G.score = 0;
+  G.answered = [];
+  G.streak = 0;
+  showScreen('s-game');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const lv = G.levels[G.levelIdx];
+  const q = lv.questions[G.qIdx];
+  const total = lv.questions.length;
+  document.getElementById('q-counter').textContent = 'Frage ' + (G.qIdx+1) + ' / ' + total;
+  document.getElementById('progress-bar').style.width = ((G.qIdx/total)*100) + '%';
+  document.getElementById('q-score').textContent = G.score + ' Pkt.';
+  const sBadge = document.getElementById('streak-display');
+  sBadge.innerHTML = G.streak >= 3 ? '<span class="streak-badge">🔥 ' + G.streak + 'x Streak</span>' : '';
+  document.getElementById('q-type-badge').textContent = q.type === 'tf' ? 'Wahr oder Falsch?' : 'Multiple Choice';
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('hint-box').textContent = q.hint ? '💡 ' + q.hint : '';
+  document.getElementById('explain-area').innerHTML = '';
+  document.getElementById('btn-next').style.display = 'none';
+  const area = document.getElementById('options-area');
+  area.innerHTML = '';
+  if (q.type === 'tf') {
+    area.className = 'tf-options';
+    ['Wahr','Falsch'].forEach((label, i) => {
+      const b = document.createElement('button');
+      b.className = 'tf-btn';
+      b.textContent = label;
+      b.onclick = () => answer(i, area.querySelectorAll('.tf-btn'));
+      area.appendChild(b);
+    });
+  } else {
+    area.className = 'options';
+    q.opts.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt-btn';
+      b.textContent = opt;
+      b.onclick = () => answer(i, area.querySelectorAll('.opt-btn'));
+      area.appendChild(b);
+    });
+  }
+}
+
+function answer(chosen, buttons) {
+  const q = G.levels[G.levelIdx].questions[G.qIdx];
+  const correct = chosen === q.correct;
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if (i === q.correct) b.classList.add('correct');
+    else if (i === chosen && !correct) b.classList.add('wrong');
+  });
+  if (correct) {
+    G.streak++;
+    const bonus = G.streak >= 3 ? Math.min((G.streak-2)*15, 75) : 0;
+    G.score += 100 + bonus;
+  } else {
+    G.streak = 0;
+    document.getElementById('question-box').classList.add('shake');
+    setTimeout(() => document.getElementById('question-box').classList.remove('shake'), 400);
+  }
+  G.answered.push(correct);
+  document.getElementById('q-score').textContent = G.score + ' Pkt.';
+  if (q.explain) {
+    document.getElementById('explain-area').innerHTML = '<div class="explain-box">' + q.explain + '</div>';
+  }
+  document.getElementById('btn-next').style.display = 'block';
+}
+
+function nextQuestion() {
+  G.qIdx++;
+  if (G.qIdx < G.levels[G.levelIdx].questions.length) {
+    renderQuestion();
+  } else {
+    finishLevel();
+  }
+}
+
+function finishLevel() {
+  const lv = G.levels[G.levelIdx];
+  const correct = G.answered.filter(Boolean).length;
+  const total = G.answered.length;
+  const pct = correct / total;
+  const stars = pct >= 1 ? 3 : pct >= 0.7 ? 2 : pct >= 0.4 ? 1 : 0;
+  const prog = G.progress[lv.id] || {};
+  const prevStars = prog.stars || 0;
+  const prevScore = prog.score || 0;
+  const improved = stars > prevStars || (stars === prevStars && G.score > prevScore);
+  if (!prog.completed || improved) {
+    const delta = G.score - prevScore;
+    if (!prog.completed) { G.totalScore += G.score; }
+    else if (improved) { G.totalScore += Math.max(0, delta); }
+    G.progress[lv.id] = { completed: true, stars: Math.max(stars, prevStars), score: Math.max(G.score, prevScore) };
+    saveProgress();
+  }
+  showResult(stars, correct, total);
+}
+
+// ============================================================
+// RESULT SCREEN
+// ============================================================
+function showResult(stars, correct, total) {
+  const icons = ['😓','👍','🎉','🏆'];
+  const titles = ['Weiter üben!','Gut gemacht!','Sehr gut!','Perfekt!'];
+  document.getElementById('result-icon').textContent = icons[stars];
+  document.getElementById('result-title').textContent = titles[stars];
+  document.getElementById('result-stars').innerHTML = '★'.repeat(stars) + '<span style="opacity:0.3">★</span>'.repeat(3-stars);
+  document.getElementById('result-score-val').textContent = G.score;
+  const bd = document.getElementById('result-breakdown');
+  bd.innerHTML = `
+    <div class="result-row"><span>Richtig</span><span>${correct} / ${total}</span></div>
+    <div class="result-row"><span>Genauigkeit</span><span>${Math.round(correct/total*100)}%</span></div>
+    <div class="result-row"><span>Punkte</span><span>${G.score}</span></div>
+    <div class="result-row"><span>Gesamt-Score</span><span>${G.totalScore}</span></div>
+  `;
+  showScreen('s-result');
+  const allDone = G.levels.every(lv => (G.progress[lv.id] || {}).completed);
+  if (allDone && stars >= 2) setTimeout(showFinal, 1200);
+  else if (stars >= 2) launchConfetti();
+}
+
+function retryLevel() { startLevel(); }
+
+// ============================================================
+// FINAL SCREEN
+// ============================================================
+function showFinal() {
+  launchConfetti();
+  const isDiff = G.difficulty === 'pro';
+  document.getElementById('final-title').textContent = isDiff ? '🏆 Pro abgeschlossen!' : '🏆 Expert abgeschlossen!';
+  document.getElementById('final-sub').textContent = 'Du hast alle Level bestanden. Herzlichen Glückwunsch!';
+  document.getElementById('cert-diff-name').textContent = isDiff ? '🔥 IP-HELD PRO' : '⚡ IP-HELD EXPERT';
+  document.getElementById('cert-score').textContent = G.totalScore + ' Punkte';
+  document.getElementById('cert-date').textContent = new Date().toLocaleDateString('de-DE', {day:'2-digit',month:'long',year:'numeric'});
+  showScreen('s-final');
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti() {
+  const c = document.getElementById('confetti');
+  c.innerHTML = '';
+  const colors = ['#00d4ff','#7c3aed','#10b981','#f59e0b','#ef4444','#fff'];
+  for (let i = 0; i < 80; i++) {
+    const p = document.createElement('div');
+    p.className = 'cpiece';
+    p.style.cssText = `left:${Math.random()*100}%;top:${-10-Math.random()*20}px;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*0.5}s;transform:rotate(${Math.random()*360}deg)`;
+    c.appendChild(p);
+  }
+  setTimeout(() => c.innerHTML = '', 6000);
+}
+</script>
+</body>
+</html>
